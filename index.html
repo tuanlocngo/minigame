@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -44,7 +45,7 @@
       align-items: center;
       margin-bottom: 24px;
       padding-bottom: 16px;
-      border-bottom: 1px solid rgba(255,255,255,0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .logo {
@@ -76,7 +77,7 @@
 
     .game-card {
       background: var(--surface);
-      border: 1px solid rgba(255,255,255,0.08);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: var(--radius);
       padding: 20px;
       cursor: pointer;
@@ -162,16 +163,25 @@
       transition: background 0.15s;
     }
 
-    .btn:hover { background: #475569; }
-    .btn-primary { background: var(--primary); color: #0f172a; }
-    .btn-primary:hover { background: #7dd3fc; }
+    .btn:hover {
+      background: #475569;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #0f172a;
+    }
+
+    .btn-primary:hover {
+      background: #7dd3fc;
+    }
 
     .stage-wrapper {
       position: relative;
       background: var(--surface);
       padding: 12px;
       border-radius: var(--radius);
-      border: 1px solid rgba(255,255,255,0.1);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       display: flex;
       justify-content: center;
       align-items: center;
@@ -204,8 +214,15 @@
       padding: 20px;
     }
 
-    #game-overlay h2 { font-size: 2rem; color: var(--danger); }
-    #game-overlay p { color: var(--muted); font-size: 1.1rem; }
+    #game-overlay h2 {
+      font-size: 2rem;
+      color: var(--danger);
+    }
+
+    #game-overlay p {
+      color: var(--muted);
+      font-size: 1.1rem;
+    }
 
     .controls-hint {
       color: var(--muted);
@@ -240,10 +257,11 @@
     }
   </style>
 </head>
+
 <body>
 
   <header>
-    <div class="logo" onclick="Hub.showMenu()">🕹️ ARCADE HUB</div>
+    <div class="logo" onclick="Hub.showMenu()">🕹️ MINI GAME</div>
     <button class="btn" id="back-btn" style="display:none" onclick="Hub.showMenu()">← Danh sách game</button>
   </header>
 
@@ -258,8 +276,12 @@
     <div class="game-topbar">
       <div id="current-game-title" style="font-weight:700; font-size:1.1rem;">Game</div>
       <div class="score-box">
-        <div class="score-item"><span>ĐIỂM</span><div id="score-val">0</div></div>
-        <div class="score-item"><span>KỶ LỤC</span><div id="best-val">0</div></div>
+        <div class="score-item"><span>ĐIỂM</span>
+          <div id="score-val">0</div>
+        </div>
+        <div class="score-item"><span>KỶ LỤC</span>
+          <div id="best-val">0</div>
+        </div>
       </div>
       <button class="btn btn-primary" onclick="Hub.restartGame()">↻ Chơi lại</button>
     </div>
@@ -276,571 +298,790 @@
     <div class="controls-hint" id="controls-hint"></div>
   </section>
 
-<script>
-/**
- * ============================================================================
- * 1. CORE ENGINE / GAME REGISTRY (Kiến trúc mở rộng)
- * ============================================================================
- * Để thêm game mới, bạn chỉ cần gọi Hub.register(gameConfig)
- */
-const Hub = (() => {
-  const games = [];
-  let activeGame = null;
-  let activeInstance = null;
-  let currentScore = 0;
+  <script>
+    /**
+     * ============================================================================
+     * 1. CORE ENGINE / GAME REGISTRY (Kiến trúc mở rộng)
+     * ============================================================================
+     * Để thêm game mới, bạn chỉ cần gọi Hub.register(gameConfig)
+     */
+    const Hub = (() => {
+      const games = [];
+      let activeGame = null;
+      let activeInstance = null;
+      let currentScore = 0;
 
-  const el = {
-    hubScreen: document.getElementById('hub-screen'),
-    playScreen: document.getElementById('play-screen'),
-    gameGrid: document.getElementById('game-grid'),
-    backBtn: document.getElementById('back-btn'),
-    stage: document.getElementById('game-stage'),
-    title: document.getElementById('current-game-title'),
-    score: document.getElementById('score-val'),
-    best: document.getElementById('best-val'),
-    hint: document.getElementById('controls-hint'),
-    overlay: document.getElementById('game-overlay'),
-    overlayTitle: document.getElementById('overlay-title'),
-    overlayMsg: document.getElementById('overlay-msg'),
-  };
+      const el = {
+        hubScreen: document.getElementById('hub-screen'),
+        playScreen: document.getElementById('play-screen'),
+        gameGrid: document.getElementById('game-grid'),
+        backBtn: document.getElementById('back-btn'),
+        stage: document.getElementById('game-stage'),
+        title: document.getElementById('current-game-title'),
+        score: document.getElementById('score-val'),
+        best: document.getElementById('best-val'),
+        hint: document.getElementById('controls-hint'),
+        overlay: document.getElementById('game-overlay'),
+        overlayTitle: document.getElementById('overlay-title'),
+        overlayMsg: document.getElementById('overlay-msg'),
+      };
 
-  function getBestScore(gameId) {
-    return Number(localStorage.getItem(`arcade_best_${gameId}`) || 0);
-  }
+      function getBestScore(gameId) {
+        return Number(localStorage.getItem(`arcade_best_${gameId}`) || 0);
+      }
 
-  function saveBestScore(gameId, score) {
-    const best = getBestScore(gameId);
-    if (score > best) {
-      localStorage.setItem(`arcade_best_${gameId}`, score);
-      el.best.textContent = score;
-      return true;
-    }
-    return false;
-  }
+      function saveBestScore(gameId, score) {
+        const best = getBestScore(gameId);
+        if (score > best) {
+          localStorage.setItem(`arcade_best_${gameId}`, score);
+          el.best.textContent = score;
+          return true;
+        }
+        return false;
+      }
 
-  function register(gameConfig) {
-    games.push(gameConfig);
-  }
+      function register(gameConfig) {
+        games.push(gameConfig);
+      }
 
-  function renderMenu() {
-    el.gameGrid.innerHTML = '';
-    games.forEach(g => {
-      const card = document.createElement('div');
-      card.className = 'game-card';
-      card.innerHTML = `
+      function renderMenu() {
+        el.gameGrid.innerHTML = '';
+        games.forEach(g => {
+          const card = document.createElement('div');
+          card.className = 'game-card';
+          card.innerHTML = `
         <div class="icon">${g.icon}</div>
         <h3>${g.name}</h3>
         <p>${g.description}</p>
         <div class="best-badge">🏆 Kỷ lục: ${getBestScore(g.id)}</div>
       `;
-      card.onclick = () => launchGame(g.id);
-      el.gameGrid.appendChild(card);
-    });
-  }
-
-  function destroyActive() {
-    if (activeInstance && typeof activeInstance.destroy === 'function') {
-      activeInstance.destroy();
-    }
-    activeInstance = null;
-    el.stage.innerHTML = '';
-    el.overlay.style.display = 'none';
-  }
-
-  function showMenu() {
-    destroyActive();
-    activeGame = null;
-    el.playScreen.style.display = 'none';
-    el.backBtn.style.display = 'none';
-    el.hubScreen.style.display = 'block';
-    renderMenu();
-  }
-
-  function launchGame(gameId) {
-    const game = games.find(g => g.id === gameId);
-    if (!game) return;
-
-    destroyActive();
-    activeGame = game;
-    currentScore = 0;
-
-    el.hubScreen.style.display = 'none';
-    el.playScreen.style.display = 'flex';
-    el.backBtn.style.display = 'inline-block';
-
-    el.title.textContent = `${game.icon} ${game.name}`;
-    el.score.textContent = '0';
-    el.best.textContent = getBestScore(game.id);
-    el.hint.textContent = `Hướng dẫn: ${game.controls}`;
-
-    const api = {
-      setScore(val) {
-        currentScore = val;
-        el.score.textContent = val;
-        saveBestScore(game.id, val);
-      },
-      gameOver(finalScore = currentScore, title = 'GAME OVER') {
-        const isNewRecord = saveBestScore(game.id, finalScore);
-        el.overlayTitle.textContent = title;
-        el.overlayTitle.style.color = title === 'CHIẾN THẮNG!' ? 'var(--success)' : 'var(--danger)';
-        el.overlayMsg.textContent = `Điểm: ${finalScore}` + (isNewRecord ? ' 🎉 (Kỷ lục mới!)' : '');
-        el.overlay.style.display = 'flex';
+          card.onclick = () => launchGame(g.id);
+          el.gameGrid.appendChild(card);
+        });
       }
-    };
 
-    activeInstance = game.mount(el.stage, api);
-  }
+      function destroyActive() {
+        if (activeInstance && typeof activeInstance.destroy === 'function') {
+          activeInstance.destroy();
+        }
+        activeInstance = null;
+        el.stage.innerHTML = '';
+        el.overlay.style.display = 'none';
+      }
 
-  function restartGame() {
-    if (activeGame) launchGame(activeGame.id);
-  }
+      function showMenu() {
+        destroyActive();
+        activeGame = null;
+        el.playScreen.style.display = 'none';
+        el.backBtn.style.display = 'none';
+        el.hubScreen.style.display = 'block';
+        renderMenu();
+      }
 
-  return { register, showMenu, launchGame, restartGame, init: renderMenu };
-})();
+      function launchGame(gameId) {
+        const game = games.find(g => g.id === gameId);
+        if (!game) return;
 
+        destroyActive();
+        activeGame = game;
+        currentScore = 0;
 
-/**
- * ============================================================================
- * 2. GAME 1: RẮN SĂN MỒI (SNAKE)
- * ============================================================================
- */
-Hub.register({
-  id: 'snake',
-  name: 'Rắn Săn Mồi',
-  icon: '🐍',
-  description: 'Ăn mồi để dài ra và ghi điểm. Tránh đâm vào tường hoặc chính mình.',
-  controls: 'Phím Mũi tên hoặc W A S D để điều hướng',
+        el.hubScreen.style.display = 'none';
+        el.playScreen.style.display = 'flex';
+        el.backBtn.style.display = 'inline-block';
 
-  mount(container, api) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 400;
-    canvas.height = 400;
-    container.appendChild(canvas);
-    const ctx = canvas.getContext('2d');
+        el.title.textContent = `${game.icon} ${game.name}`;
+        el.score.textContent = '0';
+        el.best.textContent = getBestScore(game.id);
+        el.hint.textContent = `Hướng dẫn: ${game.controls}`;
 
-    const gridSize = 20;
-    const tileCount = canvas.width / gridSize;
-
-    let snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
-    let dir = { x: 1, y: 0 };
-    let inputQueue = [];
-    let food = spawnFood();
-    let score = 0;
-    let gameEnded = false;
-    let speed = 120;
-    let timerId = null;
-
-    function spawnFood() {
-      let pos;
-      do {
-        pos = {
-          x: Math.floor(Math.random() * tileCount),
-          y: Math.floor(Math.random() * tileCount)
+        const api = {
+          setScore(val) {
+            currentScore = val;
+            el.score.textContent = val;
+            saveBestScore(game.id, val);
+          },
+          gameOver(finalScore = currentScore, title = 'GAME OVER') {
+            const isNewRecord = saveBestScore(game.id, finalScore);
+            el.overlayTitle.textContent = title;
+            el.overlayTitle.style.color = title === 'CHIẾN THẮNG!' ? 'var(--success)' : 'var(--danger)';
+            el.overlayMsg.textContent = `Điểm: ${finalScore}` + (isNewRecord ? ' 🎉 (Kỷ lục mới!)' : '');
+            el.overlay.style.display = 'flex';
+          }
         };
-      } while (snake.some(s => s.x === pos.x && s.y === pos.y));
-      return pos;
-    }
 
-    function onKeyDown(e) {
-      const keyMap = {
-        ArrowUp: { x: 0, y: -1 }, w: { x: 0, y: -1 }, W: { x: 0, y: -1 },
-        ArrowDown: { x: 0, y: 1 }, s: { x: 0, y: 1 }, S: { x: 0, y: 1 },
-        ArrowLeft: { x: -1, y: 0 }, a: { x: -1, y: 0 }, A: { x: -1, y: 0 },
-        ArrowRight: { x: 1, y: 0 }, d: { x: 1, y: 0 }, D: { x: 1, y: 0 }
-      };
-      const next = keyMap[e.key];
-      if (!next) return;
-      if (e.key.startsWith('Arrow')) e.preventDefault();
-
-      const lastDir = inputQueue.length ? inputQueue[inputQueue.length - 1] : dir;
-      if (next.x !== -lastDir.x || next.y !== -lastDir.y) {
-        if (inputQueue.length < 2) inputQueue.push(next);
-      }
-    }
-
-    function update() {
-      if (gameEnded) return;
-      if (inputQueue.length) dir = inputQueue.shift();
-
-      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
-
-      // Kiểm tra va chạm tường hoặc thân
-      if (
-        head.x < 0 || head.x >= tileCount ||
-        head.y < 0 || head.y >= tileCount ||
-        snake.some(seg => seg.x === head.x && seg.y === head.y)
-      ) {
-        gameEnded = true;
-        api.gameOver(score);
-        return;
+        activeInstance = game.mount(el.stage, api);
       }
 
-      snake.unshift(head);
-
-      if (head.x === food.x && head.y === food.y) {
-        score += 10;
-        api.setScore(score);
-        food = spawnFood();
-        speed = Math.max(60, speed - 2);
-      } else {
-        snake.pop();
+      function restartGame() {
+        if (activeGame) launchGame(activeGame.id);
       }
 
-      draw();
-      timerId = setTimeout(update, speed);
-    }
-
-    function draw() {
-      ctx.fillStyle = '#0b1120';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Lưới mờ
-      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
-      for (let i = 0; i < tileCount; i++) {
-        ctx.beginPath();
-        ctx.moveTo(i * gridSize, 0); ctx.lineTo(i * gridSize, canvas.height);
-        ctx.moveTo(0, i * gridSize); ctx.lineTo(canvas.width, i * gridSize);
-        ctx.stroke();
-      }
-
-      // Mồi
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.arc(food.x * gridSize + gridSize / 2, food.y * gridSize + gridSize / 2, gridSize / 2.4, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Rắn
-      snake.forEach((seg, idx) => {
-        ctx.fillStyle = idx === 0 ? '#4ade80' : '#22c55e';
-        ctx.fillRect(seg.x * gridSize + 1, seg.y * gridSize + 1, gridSize - 2, gridSize - 2);
-      });
-    }
-
-    window.addEventListener('keydown', onKeyDown);
-    draw();
-    timerId = setTimeout(update, speed);
-
-    return {
-      destroy() {
-        clearTimeout(timerId);
-        window.removeEventListener('keydown', onKeyDown);
-      }
-    };
-  }
-});
+      return {register, showMenu, launchGame, restartGame, init: renderMenu};
+    })();
 
 
-/**
- * ============================================================================
- * 3. GAME 2: 2048
- * ============================================================================
- */
-Hub.register({
-  id: '2048',
-  name: '2048',
-  icon: '🔢',
-  description: 'Trượt và gộp các ô số giống nhau để tạo ra ô 2048.',
-  controls: 'Phím Mũi tên, W A S D hoặc Vuốt trên màn hình cảm ứng',
+    /**
+     * ============================================================================
+     * 2. GAME 1: RẮN SĂN MỒI (SNAKE)
+     * ============================================================================
+     */
+    Hub.register({
+      id: 'snake',
+      name: 'Rắn Săn Mồi',
+      icon: '🐍',
+      description: 'Ăn mồi để dài ra và ghi điểm. Tránh đâm vào tường hoặc chính mình.',
+      controls: 'Phím Mũi tên hoặc W A S D để điều hướng',
 
-  mount(container, api) {
-    const boardEl = document.createElement('div');
-    boardEl.className = 'board-2048';
-    container.appendChild(boardEl);
+      mount(container, api) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 400;
+        canvas.height = 400;
+        container.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
 
-    const colors = {
-      0: ['#475569', '#f8fafc'],
-      2: ['#eee4da', '#776e65'], 4: ['#ede0c8', '#776e65'],
-      8: ['#f2b179', '#ffffff'], 16: ['#f59563', '#ffffff'],
-      32: ['#f67c5f', '#ffffff'], 64: ['#f65e3b', '#ffffff'],
-      128: ['#edcf72', '#ffffff'], 256: ['#edcc61', '#ffffff'],
-      512: ['#edc850', '#ffffff'], 1024: ['#edc53f', '#ffffff'],
-      2048: ['#edc22e', '#ffffff']
-    };
+        const gridSize = 20;
+        const tileCount = canvas.width / gridSize;
 
-    let grid = Array.from({ length: 4 }, () => Array(4).fill(0));
-    let score = 0;
-    let wonOnce = false;
+        let snake = [{x: 10, y: 10}, {x: 9, y: 10}, {x: 8, y: 10}];
+        let dir = {x: 1, y: 0};
+        let inputQueue = [];
+        let food = spawnFood();
+        let score = 0;
+        let gameEnded = false;
+        let speed = 120;
+        let timerId = null;
 
-    function addRandomTile() {
-      const empty = [];
-      for (let r = 0; r < 4; r++)
-        for (let c = 0; c < 4; c++)
-          if (grid[r][c] === 0) empty.push([r, c]);
-      if (!empty.length) return;
-      const [r, c] = empty[Math.floor(Math.random() * empty.length)];
-      grid[r][c] = Math.random() < 0.9 ? 2 : 4;
-    }
-
-    function render() {
-      boardEl.innerHTML = '';
-      for (let r = 0; r < 4; r++) {
-        for (let c = 0; c < 4; c++) {
-          const val = grid[r][c];
-          const tile = document.createElement('div');
-          tile.className = 'tile-2048';
-          const [bg, fg] = colors[val] || ['#3c3a32', '#ffffff'];
-          tile.style.background = bg;
-          tile.style.color = fg;
-          if (val >= 1024) tile.style.fontSize = '1.25rem';
-          tile.textContent = val > 0 ? val : '';
-          boardEl.appendChild(tile);
+        function spawnFood() {
+          let pos;
+          do {
+            pos = {
+              x: Math.floor(Math.random() * tileCount),
+              y: Math.floor(Math.random() * tileCount)
+            };
+          } while (snake.some(s => s.x === pos.x && s.y === pos.y));
+          return pos;
         }
-      }
-    }
 
-    function slideRowLeft(row) {
-      let arr = row.filter(v => v !== 0);
-      for (let i = 0; i < arr.length - 1; i++) {
-        if (arr[i] === arr[i + 1]) {
-          arr[i] *= 2;
-          score += arr[i];
-          if (arr[i] === 2048 && !wonOnce) {
-            wonOnce = true;
-            setTimeout(() => alert('Chúc mừng! Bạn đã đạt ô 2048! Bạn có thể tiếp tục chơi.'), 100);
+        function onKeyDown(e) {
+          const keyMap = {
+            ArrowUp: {x: 0, y: -1}, w: {x: 0, y: -1}, W: {x: 0, y: -1},
+            ArrowDown: {x: 0, y: 1}, s: {x: 0, y: 1}, S: {x: 0, y: 1},
+            ArrowLeft: {x: -1, y: 0}, a: {x: -1, y: 0}, A: {x: -1, y: 0},
+            ArrowRight: {x: 1, y: 0}, d: {x: 1, y: 0}, D: {x: 1, y: 0}
+          };
+          const next = keyMap[e.key];
+          if (!next) return;
+          if (e.key.startsWith('Arrow')) e.preventDefault();
+
+          const lastDir = inputQueue.length ? inputQueue[inputQueue.length - 1] : dir;
+          if (next.x !== -lastDir.x || next.y !== -lastDir.y) {
+            if (inputQueue.length < 2) inputQueue.push(next);
           }
-          arr[i + 1] = 0;
-        }
-      }
-      arr = arr.filter(v => v !== 0);
-      while (arr.length < 4) arr.push(0);
-      return arr;
-    }
-
-    function rotateClockwise(mat) {
-      return mat[0].map((_, c) => mat.map(row => row[c]).reverse());
-    }
-
-    function move(direction) {
-      // 0: left, 1: down, 2: right, 3: up
-      const before = JSON.stringify(grid);
-      let temp = grid.map(r => [...r]);
-
-      for (let i = 0; i < direction; i++) temp = rotateClockwise(temp);
-      temp = temp.map(slideRowLeft);
-      for (let i = 0; i < (4 - direction) % 4; i++) temp = rotateClockwise(temp);
-
-      grid = temp;
-      if (JSON.stringify(grid) !== before) {
-        addRandomTile();
-        api.setScore(score);
-        render();
-        if (isGameOver()) api.gameOver(score);
-      }
-    }
-
-    function isGameOver() {
-      for (let r = 0; r < 4; r++) {
-        for (let c = 0; c < 4; c++) {
-          if (grid[r][c] === 0) return false;
-          if (c < 3 && grid[r][c] === grid[r][c + 1]) return false;
-          if (r < 3 && grid[r][c] === grid[r + 1][c]) return false;
-        }
-      }
-      return true;
-    }
-
-    function onKeyDown(e) {
-      const map = {
-        ArrowLeft: 0, a: 0, A: 0,
-        ArrowUp: 3, w: 3, W: 3,
-        ArrowRight: 2, d: 2, D: 2,
-        ArrowDown: 1, s: 1, S: 1
-      };
-      if (map[e.key] !== undefined) {
-        if (e.key.startsWith('Arrow')) e.preventDefault();
-        move(map[e.key]);
-      }
-    }
-
-    // Hỗ trợ vuốt cảm ứng
-    let touchStartX = 0, touchStartY = 0;
-    function onTouchStart(e) {
-      touchStartX = e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
-    }
-    function onTouchEnd(e) {
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 25) return;
-      if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 2 : 0);
-      else move(dy > 0 ? 1 : 3);
-    }
-
-    addRandomTile();
-    addRandomTile();
-    render();
-
-    window.addEventListener('keydown', onKeyDown);
-    boardEl.addEventListener('touchstart', onTouchStart);
-    boardEl.addEventListener('touchend', onTouchEnd);
-
-    return {
-      destroy() {
-        window.removeEventListener('keydown', onKeyDown);
-        boardEl.removeEventListener('touchstart', onTouchStart);
-        boardEl.removeEventListener('touchend', onTouchEnd);
-      }
-    };
-  }
-});
-
-
-/**
- * ============================================================================
- * 4. GAME 3: FLAPPY BIRD
- * ============================================================================
- */
-Hub.register({
-  id: 'flappy',
-  name: 'Flappy Bird',
-  icon: '🐤',
-  description: 'Giữ thăng bằng và điều khiển chú chim bay qua các khe ống nước.',
-  controls: 'Nhấn Space, Mũi tên lên hoặc Click chuột để vỗ cánh',
-
-  mount(container, api) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 360;
-    canvas.height = 480;
-    container.appendChild(canvas);
-    const ctx = canvas.getContext('2d');
-
-    let bird = { x: 80, y: 220, vy: 0, radius: 13 };
-    const gravity = 0.42;
-    const jump = -7.5;
-
-    let pipes = [];
-    let frame = 0;
-    let score = 0;
-    let started = false;
-    let dead = false;
-    let rafId = null;
-
-    const pipeWidth = 54;
-    const pipeGap = 135;
-
-    function flap() {
-      if (dead) return;
-      if (!started) started = true;
-      bird.vy = jump;
-    }
-
-    function onKeyDown(e) {
-      if (e.code === 'Space' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        flap();
-      }
-    }
-
-    function update() {
-      if (dead) return;
-
-      if (started) {
-        frame++;
-        bird.vy += gravity;
-        bird.y += bird.vy;
-
-        if (frame % 95 === 0) {
-          const topHeight = Math.random() * (canvas.height - pipeGap - 120) + 50;
-          pipes.push({ x: canvas.width, top: topHeight, passed: false });
         }
 
-        for (let i = pipes.length - 1; i >= 0; i--) {
-          const p = pipes[i];
-          p.x -= 2.6;
+        function update() {
+          if (gameEnded) return;
+          if (inputQueue.length) dir = inputQueue.shift();
 
-          // Tính điểm
-          if (!p.passed && p.x + pipeWidth < bird.x) {
-            p.passed = true;
-            score++;
-            api.setScore(score);
-          }
+          const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
 
-          // Va chạm ống
+          // Kiểm tra va chạm tường hoặc thân
           if (
-            bird.x + bird.radius > p.x &&
-            bird.x - bird.radius < p.x + pipeWidth &&
-            (bird.y - bird.radius < p.top || bird.y + bird.radius > p.top + pipeGap)
+            head.x < 0 || head.x >= tileCount ||
+            head.y < 0 || head.y >= tileCount ||
+            snake.some(seg => seg.x === head.x && seg.y === head.y)
           ) {
-            dead = true;
+            gameEnded = true;
             api.gameOver(score);
+            return;
           }
 
-          if (p.x + pipeWidth < 0) pipes.splice(i, 1);
+          snake.unshift(head);
+
+          if (head.x === food.x && head.y === food.y) {
+            score += 10;
+            api.setScore(score);
+            food = spawnFood();
+            speed = Math.max(60, speed - 2);
+          } else {
+            snake.pop();
+          }
+
+          draw();
+          timerId = setTimeout(update, speed);
         }
 
-        // Chạm trần hoặc đáy
-        if (bird.y + bird.radius > canvas.height || bird.y - bird.radius < 0) {
-          dead = true;
+        function draw() {
+          ctx.fillStyle = '#0b1120';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // Lưới mờ
+          ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+          for (let i = 0; i < tileCount; i++) {
+            ctx.beginPath();
+            ctx.moveTo(i * gridSize, 0); ctx.lineTo(i * gridSize, canvas.height);
+            ctx.moveTo(0, i * gridSize); ctx.lineTo(canvas.width, i * gridSize);
+            ctx.stroke();
+          }
+
+          // Mồi
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(food.x * gridSize + gridSize / 2, food.y * gridSize + gridSize / 2, gridSize / 2.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Rắn
+          snake.forEach((seg, idx) => {
+            ctx.fillStyle = idx === 0 ? '#4ade80' : '#22c55e';
+            ctx.fillRect(seg.x * gridSize + 1, seg.y * gridSize + 1, gridSize - 2, gridSize - 2);
+          });
+        }
+
+        window.addEventListener('keydown', onKeyDown);
+        draw();
+        timerId = setTimeout(update, speed);
+
+        return {
+          destroy() {
+            clearTimeout(timerId);
+            window.removeEventListener('keydown', onKeyDown);
+          }
+        };
+      }
+    });
+
+
+    /**
+     * ============================================================================
+     * 3. GAME 2: 2048
+     * ============================================================================
+     */
+    Hub.register({
+      id: '2048',
+      name: '2048',
+      icon: '🔢',
+      description: 'Trượt và gộp các ô số giống nhau để tạo ra ô 2048.',
+      controls: 'Phím Mũi tên, W A S D hoặc Vuốt trên màn hình cảm ứng',
+
+      mount(container, api) {
+        const boardEl = document.createElement('div');
+        boardEl.className = 'board-2048';
+        container.appendChild(boardEl);
+
+        const colors = {
+          0: ['#475569', '#f8fafc'],
+          2: ['#eee4da', '#776e65'], 4: ['#ede0c8', '#776e65'],
+          8: ['#f2b179', '#ffffff'], 16: ['#f59563', '#ffffff'],
+          32: ['#f67c5f', '#ffffff'], 64: ['#f65e3b', '#ffffff'],
+          128: ['#edcf72', '#ffffff'], 256: ['#edcc61', '#ffffff'],
+          512: ['#edc850', '#ffffff'], 1024: ['#edc53f', '#ffffff'],
+          2048: ['#edc22e', '#ffffff']
+        };
+
+        let grid = Array.from({length: 4}, () => Array(4).fill(0));
+        let score = 0;
+        let wonOnce = false;
+
+        function addRandomTile() {
+          const empty = [];
+          for (let r = 0; r < 4; r++)
+            for (let c = 0; c < 4; c++)
+              if (grid[r][c] === 0) empty.push([r, c]);
+          if (!empty.length) return;
+          const [r, c] = empty[Math.floor(Math.random() * empty.length)];
+          grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+        }
+
+        function render() {
+          boardEl.innerHTML = '';
+          for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 4; c++) {
+              const val = grid[r][c];
+              const tile = document.createElement('div');
+              tile.className = 'tile-2048';
+              const [bg, fg] = colors[val] || ['#3c3a32', '#ffffff'];
+              tile.style.background = bg;
+              tile.style.color = fg;
+              if (val >= 1024) tile.style.fontSize = '1.25rem';
+              tile.textContent = val > 0 ? val : '';
+              boardEl.appendChild(tile);
+            }
+          }
+        }
+
+        function slideRowLeft(row) {
+          let arr = row.filter(v => v !== 0);
+          for (let i = 0; i < arr.length - 1; i++) {
+            if (arr[i] === arr[i + 1]) {
+              arr[i] *= 2;
+              score += arr[i];
+              if (arr[i] === 2048 && !wonOnce) {
+                wonOnce = true;
+                setTimeout(() => alert('Chúc mừng! Bạn đã đạt ô 2048! Bạn có thể tiếp tục chơi.'), 100);
+              }
+              arr[i + 1] = 0;
+            }
+          }
+          arr = arr.filter(v => v !== 0);
+          while (arr.length < 4) arr.push(0);
+          return arr;
+        }
+
+        function rotateClockwise(mat) {
+          return mat[0].map((_, c) => mat.map(row => row[c]).reverse());
+        }
+
+        function move(direction) {
+          // 0: left, 1: down, 2: right, 3: up
+          const before = JSON.stringify(grid);
+          let temp = grid.map(r => [...r]);
+
+          for (let i = 0; i < direction; i++) temp = rotateClockwise(temp);
+          temp = temp.map(slideRowLeft);
+          for (let i = 0; i < (4 - direction) % 4; i++) temp = rotateClockwise(temp);
+
+          grid = temp;
+          if (JSON.stringify(grid) !== before) {
+            addRandomTile();
+            api.setScore(score);
+            render();
+            if (isGameOver()) api.gameOver(score);
+          }
+        }
+
+        function isGameOver() {
+          for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 4; c++) {
+              if (grid[r][c] === 0) return false;
+              if (c < 3 && grid[r][c] === grid[r][c + 1]) return false;
+              if (r < 3 && grid[r][c] === grid[r + 1][c]) return false;
+            }
+          }
+          return true;
+        }
+
+        function onKeyDown(e) {
+          const map = {
+            ArrowLeft: 0, a: 0, A: 0,
+            ArrowUp: 3, w: 3, W: 3,
+            ArrowRight: 2, d: 2, D: 2,
+            ArrowDown: 1, s: 1, S: 1
+          };
+          if (map[e.key] !== undefined) {
+            if (e.key.startsWith('Arrow')) e.preventDefault();
+            move(map[e.key]);
+          }
+        }
+
+        // Hỗ trợ vuốt cảm ứng
+        let touchStartX = 0, touchStartY = 0;
+        function onTouchStart(e) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+        function onTouchEnd(e) {
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < 25) return;
+          if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 2 : 0);
+          else move(dy > 0 ? 1 : 3);
+        }
+
+        addRandomTile();
+        addRandomTile();
+        render();
+
+        window.addEventListener('keydown', onKeyDown);
+        boardEl.addEventListener('touchstart', onTouchStart);
+        boardEl.addEventListener('touchend', onTouchEnd);
+
+        return {
+          destroy() {
+            window.removeEventListener('keydown', onKeyDown);
+            boardEl.removeEventListener('touchstart', onTouchStart);
+            boardEl.removeEventListener('touchend', onTouchEnd);
+          }
+        };
+      }
+    });
+
+
+    /**
+     * ============================================================================
+     * 4. GAME 3: FLAPPY BIRD
+     * ============================================================================
+     */
+    Hub.register({
+      id: 'flappy',
+      name: 'Flappy Bird',
+      icon: '🐤',
+      description: 'Giữ thăng bằng và điều khiển chú chim bay qua các khe ống nước.',
+      controls: 'Nhấn Space, Mũi tên lên hoặc Click chuột để vỗ cánh',
+
+      mount(container, api) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 360;
+        canvas.height = 480;
+        container.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
+
+        let bird = {x: 80, y: 220, vy: 0, radius: 13};
+        const gravity = 0.42;
+        const jump = -7.5;
+
+        let pipes = [];
+        let frame = 0;
+        let score = 0;
+        let started = false;
+        let dead = false;
+        let rafId = null;
+
+        const pipeWidth = 54;
+        const pipeGap = 135;
+
+        function flap() {
+          if (dead) return;
+          if (!started) started = true;
+          bird.vy = jump;
+        }
+
+        function onKeyDown(e) {
+          if (e.code === 'Space' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            flap();
+          }
+        }
+
+        function update() {
+          if (dead) return;
+
+          if (started) {
+            frame++;
+            bird.vy += gravity;
+            bird.y += bird.vy;
+
+            if (frame % 95 === 0) {
+              const topHeight = Math.random() * (canvas.height - pipeGap - 120) + 50;
+              pipes.push({x: canvas.width, top: topHeight, passed: false});
+            }
+
+            for (let i = pipes.length - 1; i >= 0; i--) {
+              const p = pipes[i];
+              p.x -= 2.6;
+
+              // Tính điểm
+              if (!p.passed && p.x + pipeWidth < bird.x) {
+                p.passed = true;
+                score++;
+                api.setScore(score);
+              }
+
+              // Va chạm ống
+              if (
+                bird.x + bird.radius > p.x &&
+                bird.x - bird.radius < p.x + pipeWidth &&
+                (bird.y - bird.radius < p.top || bird.y + bird.radius > p.top + pipeGap)
+              ) {
+                dead = true;
+                api.gameOver(score);
+              }
+
+              if (p.x + pipeWidth < 0) pipes.splice(i, 1);
+            }
+
+            // Chạm trần hoặc đáy
+            if (bird.y + bird.radius > canvas.height || bird.y - bird.radius < 0) {
+              dead = true;
+              api.gameOver(score);
+            }
+          }
+
+          draw();
+          if (!dead) rafId = requestAnimationFrame(update);
+        }
+
+        function draw() {
+          // Bầu trời
+          ctx.fillStyle = '#0ea5e9';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // Ống nước
+          ctx.fillStyle = '#22c55e';
+          ctx.strokeStyle = '#14532d';
+          ctx.lineWidth = 2;
+          pipes.forEach(p => {
+            ctx.fillRect(p.x, 0, pipeWidth, p.top);
+            ctx.strokeRect(p.x, 0, pipeWidth, p.top);
+
+            const bottomY = p.top + pipeGap;
+            ctx.fillRect(p.x, bottomY, pipeWidth, canvas.height - bottomY);
+            ctx.strokeRect(p.x, bottomY, pipeWidth, canvas.height - bottomY);
+          });
+
+          // Chim
+          ctx.save();
+          ctx.translate(bird.x, bird.y);
+          ctx.rotate(Math.min(Math.PI / 4, Math.max(-Math.PI / 6, bird.vy * 0.06)));
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.arc(0, 0, bird.radius, 0, Math.PI * 2);
+          ctx.fill();
+          // Mắt & Mỏ
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(5, -4, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#000';
+          ctx.beginPath(); ctx.arc(6, -4, 2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(18, 3); ctx.lineTo(10, 6); ctx.fill();
+          ctx.restore();
+
+          if (!started) {
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 20px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Click hoặc nhấn Space để bay!', canvas.width / 2, canvas.height / 2 + 50);
+          }
+        }
+
+        window.addEventListener('keydown', onKeyDown);
+        canvas.addEventListener('mousedown', flap);
+        canvas.addEventListener('touchstart', (e) => {e.preventDefault(); flap();});
+
+        rafId = requestAnimationFrame(update);
+
+        return {
+          destroy() {
+            cancelAnimationFrame(rafId);
+            window.removeEventListener('keydown', onKeyDown);
+          }
+        };
+      }
+    });
+
+    /**
+     * ============================================================================
+     * 5. GAME 4: HỨNG SAO (NEON)
+     * ============================================================================
+     */
+    Hub.register({
+      id: 'catchstars',
+      name: 'Hứng Sao',
+      icon: '⭐',
+      description: 'Di chuyển giỏ hứng sao vàng, tránh bom đỏ. Cứ mỗi 10 điểm, tốc độ rơi tăng 10%.',
+      controls: 'Phím ← → hoặc A D, hoặc chạm/kéo ngón tay (di chuột) trên màn hình',
+
+      mount(container, api) {
+        const W = 360, H = 480;
+        const canvas = document.createElement('canvas');
+        canvas.width = W; canvas.height = H;
+        canvas.style.maxWidth = '100%';
+        canvas.style.height = 'auto';
+        canvas.style.touchAction = 'none';
+        container.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
+
+        /* ----- Âm thanh (Web Audio) ----- */
+        let AC = null, muted = false;
+        try {muted = localStorage.getItem('stars_muted') === '1';} catch (e) { }
+        function audio() {
+          if (!AC) {try {AC = new (window.AudioContext || window.webkitAudioContext)();} catch (e) { } }
+          if (AC && AC.state === 'suspended') AC.resume();
+        }
+        function tone(f1, f2, dur, type, vol) {
+          if (muted || !AC) return;
+          const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+          o.type = type || 'sine';
+          o.frequency.setValueAtTime(f1, t);
+          if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+          g.gain.setValueAtTime(vol || 0.15, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g).connect(AC.destination);
+          o.start(t); o.stop(t + dur);
+        }
+        const sfx = {
+          catch() {tone(660, 1320, .12, 'triangle');},
+          bomb() {tone(180, 40, .35, 'sawtooth', .2);},
+          miss() {tone(300, 150, .2, 'square', .1);},
+          level() {tone(520, 1040, .25, 'sine', .15);},
+          over() {tone(400, 60, .7, 'sawtooth', .2);}
+        };
+
+        const muteBtn = document.createElement('button');
+        muteBtn.className = 'btn';
+        muteBtn.style.cssText = 'position:absolute;top:8px;right:8px;z-index:5;padding:6px 10px;';
+        muteBtn.setAttribute('aria-label', 'Bật/tắt âm thanh');
+        muteBtn.textContent = muted ? '🔇' : '🔊';
+        muteBtn.onclick = () => {
+          audio(); muted = !muted;
+          muteBtn.textContent = muted ? '🔇' : '🔊';
+          try {localStorage.setItem('stars_muted', muted ? '1' : '0');} catch (e) { }
+          if (!muted) tone(800, 1200, .1);
+        };
+        container.appendChild(muteBtn);
+
+        /* ----- Trạng thái ----- */
+        const bw = 84, bh = 32, by = H - bh - 16, r = 14;
+        let px = W / 2, keyL = false, keyR = false;
+        let score = 0, lives = 3, mul = 1, spawnT = 0, shake = 0;
+        let items = [], parts = [];
+        let dead = false, rafId = null, last = performance.now();
+        audio();
+
+        function burst(x, y, col) {
+          for (let i = 0; i < 10; i++) {
+            const a = Math.random() * 6.28, s = 60 + Math.random() * 140;
+            parts.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .5, col});
+          }
+        }
+
+        function end() {
+          dead = true; sfx.over();
           api.gameOver(score);
+          // Gửi điểm cho trang cổng nếu game nằm trong iframe của portal khác
+          try {window.parent.postMessage({type: 'GAME_OVER', score: score}, '*');} catch (e) { }
         }
+
+        function update(dt) {
+          if (keyL) px -= 400 * dt;
+          if (keyR) px += 400 * dt;
+          px = Math.max(bw / 2, Math.min(W - bw / 2, px));
+
+          spawnT -= dt;
+          if (spawnT <= 0) {
+            spawnT = 0.85 / Math.sqrt(mul);
+            items.push({x: 24 + Math.random() * (W - 48), y: -r, bomb: Math.random() < 0.22, rot: 0});
+          }
+          const vy = H * 0.3 * mul;
+          for (let i = items.length - 1; i >= 0; i--) {
+            const it = items[i];
+            it.y += vy * dt; it.rot += dt * 3;
+            const hit = it.y + r > by && it.y - r < by + bh * 0.6 && Math.abs(it.x - px) < bw / 2 + r * 0.4;
+            if (hit) {
+              items.splice(i, 1);
+              if (it.bomb) {lives--; shake = .3; sfx.bomb(); burst(it.x, it.y, '#ff3d8b');}
+              else {
+                score++; api.setScore(score); sfx.catch(); burst(it.x, it.y, '#ffe14d');
+                const m = Math.pow(1.1, Math.floor(score / 10));
+                if (m > mul + 1e-6) {mul = m; sfx.level();}
+              }
+            } else if (it.y - r > H) {
+              items.splice(i, 1);
+              if (!it.bomb) {lives--; sfx.miss();}
+            }
+            if (lives <= 0) {end(); return;}
+          }
+          for (let i = parts.length - 1; i >= 0; i--) {
+            const p = parts[i];
+            p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+            if (p.life <= 0) parts.splice(i, 1);
+          }
+          shake = Math.max(0, shake - dt);
+        }
+
+        function starPath(x, y, rad, rot) {
+          ctx.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const rr = i % 2 ? rad * .45 : rad, a = rot + i * Math.PI / 5 - Math.PI / 2;
+            ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+          }
+          ctx.closePath();
+        }
+
+        function draw() {
+          const g = ctx.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, '#0b0820'); g.addColorStop(1, '#1a0f3d');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = 'rgba(61,245,255,.07)'; ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let x = 0; x < W; x += 40) {ctx.moveTo(x, 0); ctx.lineTo(x, H);}
+          for (let y = 0; y < H; y += 40) {ctx.moveTo(0, y); ctx.lineTo(W, y);}
+          ctx.stroke();
+
+          ctx.save();
+          if (shake > 0) ctx.translate((Math.random() - .5) * 8, (Math.random() - .5) * 8);
+          for (const it of items) {
+            ctx.shadowBlur = 16;
+            if (it.bomb) {
+              ctx.shadowColor = '#ff3d8b'; ctx.fillStyle = '#ff3d8b';
+              ctx.beginPath(); ctx.arc(it.x, it.y, r * .85, 0, 6.28); ctx.fill();
+              ctx.shadowBlur = 0; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.moveTo(it.x - r * .4, it.y - r * .4); ctx.lineTo(it.x + r * .4, it.y + r * .4);
+              ctx.moveTo(it.x + r * .4, it.y - r * .4); ctx.lineTo(it.x - r * .4, it.y + r * .4);
+              ctx.stroke();
+            } else {
+              ctx.shadowColor = '#ffe14d'; ctx.fillStyle = '#ffe14d';
+              starPath(it.x, it.y, r, it.rot); ctx.fill();
+            }
+          }
+          ctx.shadowBlur = 0;
+          for (const p of parts) {
+            ctx.globalAlpha = Math.max(0, p.life * 2); ctx.fillStyle = p.col;
+            ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+          }
+          ctx.globalAlpha = 1;
+          ctx.shadowColor = '#3df5ff'; ctx.shadowBlur = 18;
+          ctx.strokeStyle = '#3df5ff'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+          const x = px - bw / 2;
+          ctx.beginPath();
+          ctx.moveTo(x, by); ctx.lineTo(x + bw * .12, by + bh); ctx.lineTo(x + bw * .88, by + bh); ctx.lineTo(x + bw, by);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.shadowBlur = 0; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+          ctx.font = '700 22px "Segoe UI", sans-serif';
+          ctx.fillStyle = '#ff3d8b';
+          ctx.fillText('♥'.repeat(Math.max(0, lives)), 12, 10);
+        }
+
+        function loop(t) {
+          const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
+          if (!dead) update(dt);
+          draw();
+          if (!dead) rafId = requestAnimationFrame(loop);
+        }
+
+        /* ----- Điều khiển ----- */
+        function onKeyDown(e) {
+          const k = e.key.toLowerCase();
+          if (k === 'arrowleft' || k === 'a') {keyL = true; e.preventDefault();}
+          if (k === 'arrowright' || k === 'd') {keyR = true; e.preventDefault();}
+          audio();
+        }
+        function onKeyUp(e) {
+          const k = e.key.toLowerCase();
+          if (k === 'arrowleft' || k === 'a') keyL = false;
+          if (k === 'arrowright' || k === 'd') keyR = false;
+        }
+        function onPointer(e) {
+          audio();
+          const rect = canvas.getBoundingClientRect();
+          px = (e.clientX - rect.left) * (W / rect.width);
+        }
+        window.addEventListener('keydown', onKeyDown);
+        window.addEventListener('keyup', onKeyUp);
+        canvas.addEventListener('pointerdown', onPointer);
+        canvas.addEventListener('pointermove', onPointer);
+
+        rafId = requestAnimationFrame(loop);
+
+        return {
+          destroy() {
+            cancelAnimationFrame(rafId);
+            window.removeEventListener('keydown', onKeyDown);
+            window.removeEventListener('keyup', onKeyUp);
+            try {if (AC) AC.close();} catch (e) { }
+          }
+        };
       }
+    });
 
-      draw();
-      if (!dead) rafId = requestAnimationFrame(update);
-    }
-
-    function draw() {
-      // Bầu trời
-      ctx.fillStyle = '#0ea5e9';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Ống nước
-      ctx.fillStyle = '#22c55e';
-      ctx.strokeStyle = '#14532d';
-      ctx.lineWidth = 2;
-      pipes.forEach(p => {
-        ctx.fillRect(p.x, 0, pipeWidth, p.top);
-        ctx.strokeRect(p.x, 0, pipeWidth, p.top);
-
-        const bottomY = p.top + pipeGap;
-        ctx.fillRect(p.x, bottomY, pipeWidth, canvas.height - bottomY);
-        ctx.strokeRect(p.x, bottomY, pipeWidth, canvas.height - bottomY);
-      });
-
-      // Chim
-      ctx.save();
-      ctx.translate(bird.x, bird.y);
-      ctx.rotate(Math.min(Math.PI / 4, Math.max(-Math.PI / 6, bird.vy * 0.06)));
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath();
-      ctx.arc(0, 0, bird.radius, 0, Math.PI * 2);
-      ctx.fill();
-      // Mắt & Mỏ
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(5, -4, 4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#000';
-      ctx.beginPath(); ctx.arc(6, -4, 2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f97316';
-      ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(18, 3); ctx.lineTo(10, 6); ctx.fill();
-      ctx.restore();
-
-      if (!started) {
-        ctx.fillStyle = 'rgba(0,0,0,0.45)';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 20px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Click hoặc nhấn Space để bay!', canvas.width / 2, canvas.height / 2 + 50);
-      }
-    }
-
-    window.addEventListener('keydown', onKeyDown);
-    canvas.addEventListener('mousedown', flap);
-    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); flap(); });
-
-    rafId = requestAnimationFrame(update);
-
-    return {
-      destroy() {
-        cancelAnimationFrame(rafId);
-        window.removeEventListener('keydown', onKeyDown);
-      }
-    };
-  }
-});
-
-// Khởi chạy Hub
-Hub.init();
-</script>
+    // Khởi chạy Hub
+    Hub.init();
+  </script>
 </body>
+
 </html>
