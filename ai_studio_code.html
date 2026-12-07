@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arcade Hub - Mini Games</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #334155;
+      --primary: #38bdf8;
+      --accent: #a855f7;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .logo {
+      font-size: 1.5rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      cursor: pointer;
+    }
+
+    /* Màn hình chọn game */
+    #hub-screen {
+      width: 100%;
+      max-width: 960px;
+    }
+
+    .hub-title {
+      font-size: 1.25rem;
+      margin-bottom: 16px;
+      color: var(--muted);
+    }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 20px;
+    }
+
+    .game-card {
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius);
+      padding: 20px;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .game-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--primary);
+      box-shadow: 0 10px 25px rgba(56, 189, 248, 0.15);
+    }
+
+    .game-card .icon {
+      font-size: 2.5rem;
+    }
+
+    .game-card h3 {
+      font-size: 1.2rem;
+    }
+
+    .game-card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.4;
+      flex-grow: 1;
+    }
+
+    .game-card .best-badge {
+      font-size: 0.8rem;
+      color: var(--primary);
+      background: rgba(56, 189, 248, 0.1);
+      padding: 4px 10px;
+      border-radius: 99px;
+      align-self: flex-start;
+    }
+
+    /* Màn hình chơi game */
+    #play-screen {
+      width: 100%;
+      max-width: 600px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .game-topbar {
+      width: 100%;
+      background: var(--surface);
+      padding: 12px 18px;
+      border-radius: var(--radius);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .score-box {
+      display: flex;
+      gap: 16px;
+      font-weight: 700;
+    }
+
+    .score-item span {
+      color: var(--muted);
+      font-size: 0.8rem;
+      display: block;
+      font-weight: 400;
+    }
+
+    .btn {
+      background: var(--surface-hover);
+      color: var(--text);
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+
+    .btn:hover { background: #475569; }
+    .btn-primary { background: var(--primary); color: #0f172a; }
+    .btn-primary:hover { background: #7dd3fc; }
+
+    .stage-wrapper {
+      position: relative;
+      background: var(--surface);
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #game-stage {
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      border-radius: 8px;
+      background: #0b1120;
+    }
+
+    /* Overlay Game Over */
+    #game-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(4px);
+      border-radius: var(--radius);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      z-index: 10;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #game-overlay h2 { font-size: 2rem; color: var(--danger); }
+    #game-overlay p { color: var(--muted); font-size: 1.1rem; }
+
+    .controls-hint {
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    /* CSS riêng cho 2048 */
+    .board-2048 {
+      width: 340px;
+      height: 340px;
+      background: #334155;
+      border-radius: 10px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 10px;
+      touch-action: none;
+    }
+
+    .tile-2048 {
+      background: #475569;
+      border-radius: 6px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #f8fafc;
+      transition: transform 0.1s;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo" onclick="Hub.showMenu()">🕹️ ARCADE HUB</div>
+    <button class="btn" id="back-btn" style="display:none" onclick="Hub.showMenu()">← Danh sách game</button>
+  </header>
+
+  <!-- Màn hình danh sách Game -->
+  <main id="hub-screen">
+    <p class="hub-title">Chọn một trò chơi để bắt đầu</p>
+    <div class="game-grid" id="game-grid"></div>
+  </main>
+
+  <!-- Màn hình chơi Game -->
+  <section id="play-screen">
+    <div class="game-topbar">
+      <div id="current-game-title" style="font-weight:700; font-size:1.1rem;">Game</div>
+      <div class="score-box">
+        <div class="score-item"><span>ĐIỂM</span><div id="score-val">0</div></div>
+        <div class="score-item"><span>KỶ LỤC</span><div id="best-val">0</div></div>
+      </div>
+      <button class="btn btn-primary" onclick="Hub.restartGame()">↻ Chơi lại</button>
+    </div>
+
+    <div class="stage-wrapper">
+      <div id="game-stage"></div>
+      <div id="game-overlay">
+        <h2 id="overlay-title">GAME OVER</h2>
+        <p id="overlay-msg">Điểm của bạn: 0</p>
+        <button class="btn btn-primary" onclick="Hub.restartGame()">Chơi lại ngay</button>
+      </div>
+    </div>
+
+    <div class="controls-hint" id="controls-hint"></div>
+  </section>
+
+<script>
+/**
+ * ============================================================================
+ * 1. CORE ENGINE / GAME REGISTRY (Kiến trúc mở rộng)
+ * ============================================================================
+ * Để thêm game mới, bạn chỉ cần gọi Hub.register(gameConfig)
+ */
+const Hub = (() => {
+  const games = [];
+  let activeGame = null;
+  let activeInstance = null;
+  let currentScore = 0;
+
+  const el = {
+    hubScreen: document.getElementById('hub-screen'),
+    playScreen: document.getElementById('play-screen'),
+    gameGrid: document.getElementById('game-grid'),
+    backBtn: document.getElementById('back-btn'),
+    stage: document.getElementById('game-stage'),
+    title: document.getElementById('current-game-title'),
+    score: document.getElementById('score-val'),
+    best: document.getElementById('best-val'),
+    hint: document.getElementById('controls-hint'),
+    overlay: document.getElementById('game-overlay'),
+    overlayTitle: document.getElementById('overlay-title'),
+    overlayMsg: document.getElementById('overlay-msg'),
+  };
+
+  function getBestScore(gameId) {
+    return Number(localStorage.getItem(`arcade_best_${gameId}`) || 0);
+  }
+
+  function saveBestScore(gameId, score) {
+    const best = getBestScore(gameId);
+    if (score > best) {
+      localStorage.setItem(`arcade_best_${gameId}`, score);
+      el.best.textContent = score;
+      return true;
+    }
+    return false;
+  }
+
+  function register(gameConfig) {
+    games.push(gameConfig);
+  }
+
+  function renderMenu() {
+    el.gameGrid.innerHTML = '';
+    games.forEach(g => {
+      const card = document.createElement('div');
+      card.className = 'game-card';
+      card.innerHTML = `
+        <div class="icon">${g.icon}</div>
+        <h3>${g.name}</h3>
+        <p>${g.description}</p>
+        <div class="best-badge">🏆 Kỷ lục: ${getBestScore(g.id)}</div>
+      `;
+      card.onclick = () => launchGame(g.id);
+      el.gameGrid.appendChild(card);
+    });
+  }
+
+  function destroyActive() {
+    if (activeInstance && typeof activeInstance.destroy === 'function') {
+      activeInstance.destroy();
+    }
+    activeInstance = null;
+    el.stage.innerHTML = '';
+    el.overlay.style.display = 'none';
+  }
+
+  function showMenu() {
+    destroyActive();
+    activeGame = null;
+    el.playScreen.style.display = 'none';
+    el.backBtn.style.display = 'none';
+    el.hubScreen.style.display = 'block';
+    renderMenu();
+  }
+
+  function launchGame(gameId) {
+    const game = games.find(g => g.id === gameId);
+    if (!game) return;
+
+    destroyActive();
+    activeGame = game;
+    currentScore = 0;
+
+    el.hubScreen.style.display = 'none';
+    el.playScreen.style.display = 'flex';
+    el.backBtn.style.display = 'inline-block';
+
+    el.title.textContent = `${game.icon} ${game.name}`;
+    el.score.textContent = '0';
+    el.best.textContent = getBestScore(game.id);
+    el.hint.textContent = `Hướng dẫn: ${game.controls}`;
+
+    const api = {
+      setScore(val) {
+        currentScore = val;
+        el.score.textContent = val;
+        saveBestScore(game.id, val);
+      },
+      gameOver(finalScore = currentScore, title = 'GAME OVER') {
+        const isNewRecord = saveBestScore(game.id, finalScore);
+        el.overlayTitle.textContent = title;
+        el.overlayTitle.style.color = title === 'CHIẾN THẮNG!' ? 'var(--success)' : 'var(--danger)';
+        el.overlayMsg.textContent = `Điểm: ${finalScore}` + (isNewRecord ? ' 🎉 (Kỷ lục mới!)' : '');
+        el.overlay.style.display = 'flex';
+      }
+    };
+
+    activeInstance = game.mount(el.stage, api);
+  }
+
+  function restartGame() {
+    if (activeGame) launchGame(activeGame.id);
+  }
+
+  return { register, showMenu, launchGame, restartGame, init: renderMenu };
+})();
+
+
+/**
+ * ============================================================================
+ * 2. GAME 1: RẮN SĂN MỒI (SNAKE)
+ * ============================================================================
+ */
+Hub.register({
+  id: 'snake',
+  name: 'Rắn Săn Mồi',
+  icon: '🐍',
+  description: 'Ăn mồi để dài ra và ghi điểm. Tránh đâm vào tường hoặc chính mình.',
+  controls: 'Phím Mũi tên hoặc W A S D để điều hướng',
+
+  mount(container, api) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 400;
+    container.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+
+    const gridSize = 20;
+    const tileCount = canvas.width / gridSize;
+
+    let snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+    let dir = { x: 1, y: 0 };
+    let inputQueue = [];
+    let food = spawnFood();
+    let score = 0;
+    let gameEnded = false;
+    let speed = 120;
+    let timerId = null;
+
+    function spawnFood() {
+      let pos;
+      do {
+        pos = {
+          x: Math.floor(Math.random() * tileCount),
+          y: Math.floor(Math.random() * tileCount)
+        };
+      } while (snake.some(s => s.x === pos.x && s.y === pos.y));
+      return pos;
+    }
+
+    function onKeyDown(e) {
+      const keyMap = {
+        ArrowUp: { x: 0, y: -1 }, w: { x: 0, y: -1 }, W: { x: 0, y: -1 },
+        ArrowDown: { x: 0, y: 1 }, s: { x: 0, y: 1 }, S: { x: 0, y: 1 },
+        ArrowLeft: { x: -1, y: 0 }, a: { x: -1, y: 0 }, A: { x: -1, y: 0 },
+        ArrowRight: { x: 1, y: 0 }, d: { x: 1, y: 0 }, D: { x: 1, y: 0 }
+      };
+      const next = keyMap[e.key];
+      if (!next) return;
+      if (e.key.startsWith('Arrow')) e.preventDefault();
+
+      const lastDir = inputQueue.length ? inputQueue[inputQueue.length - 1] : dir;
+      if (next.x !== -lastDir.x || next.y !== -lastDir.y) {
+        if (inputQueue.length < 2) inputQueue.push(next);
+      }
+    }
+
+    function update() {
+      if (gameEnded) return;
+      if (inputQueue.length) dir = inputQueue.shift();
+
+      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+      // Kiểm tra va chạm tường hoặc thân
+      if (
+        head.x < 0 || head.x >= tileCount ||
+        head.y < 0 || head.y >= tileCount ||
+        snake.some(seg => seg.x === head.x && seg.y === head.y)
+      ) {
+        gameEnded = true;
+        api.gameOver(score);
+        return;
+      }
+
+      snake.unshift(head);
+
+      if (head.x === food.x && head.y === food.y) {
+        score += 10;
+        api.setScore(score);
+        food = spawnFood();
+        speed = Math.max(60, speed - 2);
+      } else {
+        snake.pop();
+      }
+
+      draw();
+      timerId = setTimeout(update, speed);
+    }
+
+    function draw() {
+      ctx.fillStyle = '#0b1120';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Lưới mờ
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      for (let i = 0; i < tileCount; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * gridSize, 0); ctx.lineTo(i * gridSize, canvas.height);
+        ctx.moveTo(0, i * gridSize); ctx.lineTo(canvas.width, i * gridSize);
+        ctx.stroke();
+      }
+
+      // Mồi
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(food.x * gridSize + gridSize / 2, food.y * gridSize + gridSize / 2, gridSize / 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rắn
+      snake.forEach((seg, idx) => {
+        ctx.fillStyle = idx === 0 ? '#4ade80' : '#22c55e';
+        ctx.fillRect(seg.x * gridSize + 1, seg.y * gridSize + 1, gridSize - 2, gridSize - 2);
+      });
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+    draw();
+    timerId = setTimeout(update, speed);
+
+    return {
+      destroy() {
+        clearTimeout(timerId);
+        window.removeEventListener('keydown', onKeyDown);
+      }
+    };
+  }
+});
+
+
+/**
+ * ============================================================================
+ * 3. GAME 2: 2048
+ * ============================================================================
+ */
+Hub.register({
+  id: '2048',
+  name: '2048',
+  icon: '🔢',
+  description: 'Trượt và gộp các ô số giống nhau để tạo ra ô 2048.',
+  controls: 'Phím Mũi tên, W A S D hoặc Vuốt trên màn hình cảm ứng',
+
+  mount(container, api) {
+    const boardEl = document.createElement('div');
+    boardEl.className = 'board-2048';
+    container.appendChild(boardEl);
+
+    const colors = {
+      0: ['#475569', '#f8fafc'],
+      2: ['#eee4da', '#776e65'], 4: ['#ede0c8', '#776e65'],
+      8: ['#f2b179', '#ffffff'], 16: ['#f59563', '#ffffff'],
+      32: ['#f67c5f', '#ffffff'], 64: ['#f65e3b', '#ffffff'],
+      128: ['#edcf72', '#ffffff'], 256: ['#edcc61', '#ffffff'],
+      512: ['#edc850', '#ffffff'], 1024: ['#edc53f', '#ffffff'],
+      2048: ['#edc22e', '#ffffff']
+    };
+
+    let grid = Array.from({ length: 4 }, () => Array(4).fill(0));
+    let score = 0;
+    let wonOnce = false;
+
+    function addRandomTile() {
+      const empty = [];
+      for (let r = 0; r < 4; r++)
+        for (let c = 0; c < 4; c++)
+          if (grid[r][c] === 0) empty.push([r, c]);
+      if (!empty.length) return;
+      const [r, c] = empty[Math.floor(Math.random() * empty.length)];
+      grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+    }
+
+    function render() {
+      boardEl.innerHTML = '';
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const val = grid[r][c];
+          const tile = document.createElement('div');
+          tile.className = 'tile-2048';
+          const [bg, fg] = colors[val] || ['#3c3a32', '#ffffff'];
+          tile.style.background = bg;
+          tile.style.color = fg;
+          if (val >= 1024) tile.style.fontSize = '1.25rem';
+          tile.textContent = val > 0 ? val : '';
+          boardEl.appendChild(tile);
+        }
+      }
+    }
+
+    function slideRowLeft(row) {
+      let arr = row.filter(v => v !== 0);
+      for (let i = 0; i < arr.length - 1; i++) {
+        if (arr[i] === arr[i + 1]) {
+          arr[i] *= 2;
+          score += arr[i];
+          if (arr[i] === 2048 && !wonOnce) {
+            wonOnce = true;
+            setTimeout(() => alert('Chúc mừng! Bạn đã đạt ô 2048! Bạn có thể tiếp tục chơi.'), 100);
+          }
+          arr[i + 1] = 0;
+        }
+      }
+      arr = arr.filter(v => v !== 0);
+      while (arr.length < 4) arr.push(0);
+      return arr;
+    }
+
+    function rotateClockwise(mat) {
+      return mat[0].map((_, c) => mat.map(row => row[c]).reverse());
+    }
+
+    function move(direction) {
+      // 0: left, 1: down, 2: right, 3: up
+      const before = JSON.stringify(grid);
+      let temp = grid.map(r => [...r]);
+
+      for (let i = 0; i < direction; i++) temp = rotateClockwise(temp);
+      temp = temp.map(slideRowLeft);
+      for (let i = 0; i < (4 - direction) % 4; i++) temp = rotateClockwise(temp);
+
+      grid = temp;
+      if (JSON.stringify(grid) !== before) {
+        addRandomTile();
+        api.setScore(score);
+        render();
+        if (isGameOver()) api.gameOver(score);
+      }
+    }
+
+    function isGameOver() {
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          if (grid[r][c] === 0) return false;
+          if (c < 3 && grid[r][c] === grid[r][c + 1]) return false;
+          if (r < 3 && grid[r][c] === grid[r + 1][c]) return false;
+        }
+      }
+      return true;
+    }
+
+    function onKeyDown(e) {
+      const map = {
+        ArrowLeft: 0, a: 0, A: 0,
+        ArrowUp: 3, w: 3, W: 3,
+        ArrowRight: 2, d: 2, D: 2,
+        ArrowDown: 1, s: 1, S: 1
+      };
+      if (map[e.key] !== undefined) {
+        if (e.key.startsWith('Arrow')) e.preventDefault();
+        move(map[e.key]);
+      }
+    }
+
+    // Hỗ trợ vuốt cảm ứng
+    let touchStartX = 0, touchStartY = 0;
+    function onTouchStart(e) {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }
+    function onTouchEnd(e) {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 25) return;
+      if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 2 : 0);
+      else move(dy > 0 ? 1 : 3);
+    }
+
+    addRandomTile();
+    addRandomTile();
+    render();
+
+    window.addEventListener('keydown', onKeyDown);
+    boardEl.addEventListener('touchstart', onTouchStart);
+    boardEl.addEventListener('touchend', onTouchEnd);
+
+    return {
+      destroy() {
+        window.removeEventListener('keydown', onKeyDown);
+        boardEl.removeEventListener('touchstart', onTouchStart);
+        boardEl.removeEventListener('touchend', onTouchEnd);
+      }
+    };
+  }
+});
+
+
+/**
+ * ============================================================================
+ * 4. GAME 3: FLAPPY BIRD
+ * ============================================================================
+ */
+Hub.register({
+  id: 'flappy',
+  name: 'Flappy Bird',
+  icon: '🐤',
+  description: 'Giữ thăng bằng và điều khiển chú chim bay qua các khe ống nước.',
+  controls: 'Nhấn Space, Mũi tên lên hoặc Click chuột để vỗ cánh',
+
+  mount(container, api) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 360;
+    canvas.height = 480;
+    container.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+
+    let bird = { x: 80, y: 220, vy: 0, radius: 13 };
+    const gravity = 0.42;
+    const jump = -7.5;
+
+    let pipes = [];
+    let frame = 0;
+    let score = 0;
+    let started = false;
+    let dead = false;
+    let rafId = null;
+
+    const pipeWidth = 54;
+    const pipeGap = 135;
+
+    function flap() {
+      if (dead) return;
+      if (!started) started = true;
+      bird.vy = jump;
+    }
+
+    function onKeyDown(e) {
+      if (e.code === 'Space' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        flap();
+      }
+    }
+
+    function update() {
+      if (dead) return;
+
+      if (started) {
+        frame++;
+        bird.vy += gravity;
+        bird.y += bird.vy;
+
+        if (frame % 95 === 0) {
+          const topHeight = Math.random() * (canvas.height - pipeGap - 120) + 50;
+          pipes.push({ x: canvas.width, top: topHeight, passed: false });
+        }
+
+        for (let i = pipes.length - 1; i >= 0; i--) {
+          const p = pipes[i];
+          p.x -= 2.6;
+
+          // Tính điểm
+          if (!p.passed && p.x + pipeWidth < bird.x) {
+            p.passed = true;
+            score++;
+            api.setScore(score);
+          }
+
+          // Va chạm ống
+          if (
+            bird.x + bird.radius > p.x &&
+            bird.x - bird.radius < p.x + pipeWidth &&
+            (bird.y - bird.radius < p.top || bird.y + bird.radius > p.top + pipeGap)
+          ) {
+            dead = true;
+            api.gameOver(score);
+          }
+
+          if (p.x + pipeWidth < 0) pipes.splice(i, 1);
+        }
+
+        // Chạm trần hoặc đáy
+        if (bird.y + bird.radius > canvas.height || bird.y - bird.radius < 0) {
+          dead = true;
+          api.gameOver(score);
+        }
+      }
+
+      draw();
+      if (!dead) rafId = requestAnimationFrame(update);
+    }
+
+    function draw() {
+      // Bầu trời
+      ctx.fillStyle = '#0ea5e9';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Ống nước
+      ctx.fillStyle = '#22c55e';
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 2;
+      pipes.forEach(p => {
+        ctx.fillRect(p.x, 0, pipeWidth, p.top);
+        ctx.strokeRect(p.x, 0, pipeWidth, p.top);
+
+        const bottomY = p.top + pipeGap;
+        ctx.fillRect(p.x, bottomY, pipeWidth, canvas.height - bottomY);
+        ctx.strokeRect(p.x, bottomY, pipeWidth, canvas.height - bottomY);
+      });
+
+      // Chim
+      ctx.save();
+      ctx.translate(bird.x, bird.y);
+      ctx.rotate(Math.min(Math.PI / 4, Math.max(-Math.PI / 6, bird.vy * 0.06)));
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(0, 0, bird.radius, 0, Math.PI * 2);
+      ctx.fill();
+      // Mắt & Mỏ
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(5, -4, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#000';
+      ctx.beginPath(); ctx.arc(6, -4, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(18, 3); ctx.lineTo(10, 6); ctx.fill();
+      ctx.restore();
+
+      if (!started) {
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Click hoặc nhấn Space để bay!', canvas.width / 2, canvas.height / 2 + 50);
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+    canvas.addEventListener('mousedown', flap);
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); flap(); });
+
+    rafId = requestAnimationFrame(update);
+
+    return {
+      destroy() {
+        cancelAnimationFrame(rafId);
+        window.removeEventListener('keydown', onKeyDown);
+      }
+    };
+  }
+});
+
+// Khởi chạy Hub
+Hub.init();
+</script>
+</body>
+</html>
